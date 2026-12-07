@@ -5,6 +5,23 @@ const demo = typeof window.westIndiaDemo === 'function';
 const votingAvailable = demo || !!apiOrigin;
 const authKey = 'west-india:github-session';
 const flowKey = 'west-india:login-flow';
+const nominationDescriptions = new Map(Object.entries({
+  admin: 'За порядок в чате, помощь участникам и терпение, когда всё опять пошло по плану чата.',
+  vibe: 'Тот, кто с помощью ИИ превращал идеи в работающие сайты, ботов и другие проекты.',
+  art: 'Автор рисунков и меможаб, которые чат чаще всего пересылал и вспоминал.',
+  phrase: 'За фразу, которую в чате до сих пор цитируют к месту и не к месту.',
+  comeback: 'За возвращение, после которого в чате снова стало шумно.',
+  discovery: 'За участника, который неожиданно раскрылся и стал своим в чате.',
+  duo: 'За двоих, чьи совместные приколы, проекты или стримы запомнились больше всего.',
+  project: 'За сайт, бота, игру или другую штуку, которой сообщество реально пользовалось.',
+  legend: 'За человека, без которого этот чат был бы совсем другим.',
+  youtube: 'За автора роликов, к которым возвращались и которые кидали друзьям.',
+  trd: 'Тот, кто активнее всех распространял ТРД в этом году.',
+  nahryuk: 'За нахрюк, который в чате вспоминали ещё долго.',
+  chorh: 'За тот самый момент, когда весь чат сразу понял, кто тут Чорх года.',
+  event: 'За день или историю, которую в чате до сих пор начинают со слов «а помните?».',
+  nickname: 'За ник, который запомнился с первого раза и стал отдельным приколом.',
+}));
 let state;
 let chosen = [];
 let finalChoices = {};
@@ -74,6 +91,22 @@ async function restoreLogin() {
 }
 
 const login = '<button type="button" class="button secondary" data-action="login">Войти через GitHub</button>';
+const votingLogin = '<div class="voting-login" data-voting-login hidden><p role="status">Чтобы проголосовать, войди через GitHub.</p>' + login + '</div>';
+
+function showVotingLogin(form) {
+  const notice = form.querySelector('[data-voting-login]');
+  notice.hidden = false;
+  notice.querySelector('button').focus();
+}
+
+function nominationDescription(id, tag = 'p') {
+  const description = nominationDescriptions.get(id);
+  return description ? '<' + tag + ' class="nomination-description">' + escapeText(description) + '</' + tag + '>' : '';
+}
+
+function nominationCopy({ id, name }) {
+  return '<span class="nomination-copy"><strong>' + escapeText(name) + '</strong>' + nominationDescription(id, 'small') + '</span>';
+}
 
 function drawAccount() {
   if (!votingAvailable) return;
@@ -89,20 +122,21 @@ function drawBallot() {
   const form = byId('selection');
   const phase = byId('phase');
   if (!state) return;
-  const canVote = state.phase === 'open' && !!state.user;
+  const open = state.phase === 'open';
   phase.textContent = { draft: 'Скоро начнётся', open: 'Голосование открыто', review: 'Идёт подсчёт', complete: 'Голосование завершено' }[state.phase];
-  const options = state.pool.map(({ id, name }) => canVote
-    ? '<label class="option"><input type="checkbox" name="nomination" value="' + escapeText(id) + '"' + (chosen.includes(id) ? ' checked' : '') + '><span>' + escapeText(name) + '</span></label>'
-    : '<div class="option">' + escapeText(name) + '</div>').join('');
+  const options = state.pool.map((item) => open
+    ? '<label class="option"><input type="checkbox" name="nomination" value="' + escapeText(item.id) + '"' + (chosen.includes(item.id) ? ' checked' : '') + '>' + nominationCopy(item) + '</label>'
+    : '<div class="option">' + nominationCopy(item) + '</div>').join('');
   const heading = '<fieldset class="selection-options" aria-label="Дополнительные номинации">' + options + '</fieldset>';
   const notes = '<p class="muted">Организатор увидит имя твоего профиля GitHub и выбранные номинации.</p>'
     + '<p class="muted">При равном числе голосов за последнее проходное место сайт проведёт жеребьёвку.</p>';
   const demoNotice = '<p class="muted">Демо-голоса сохраняются в этом браузере.</p>';
-  form.innerHTML = heading + (canVote
-    ? '<div class="selection-footer"><div>' + (demo ? demoNotice : notes) + '<p id="selection-count" aria-live="polite"></p></div>'
+  const voterNotes = state.user ? (demo ? demoNotice : notes) : votingLogin;
+  form.innerHTML = heading + (open
+    ? '<div class="selection-footer"><div>' + voterNotes + '<p id="selection-count" aria-live="polite"></p></div>'
       + '<button class="button primary" id="submit-vote" type="submit">Отправить голос</button></div>'
-    : state.phase === 'open' ? '<div class="selection-footer"><p class="muted">Для участия войди через GitHub.</p>' + login + '</div>' : '');
-  if (canVote) drawCount();
+    : '');
+  if (open) drawCount();
 }
 
 function drawCount() {
@@ -112,7 +146,7 @@ function drawCount() {
   const button = byId('submit-vote');
   const unchanged = chosen.length === state.choices.length && state.choices.every((id) => chosen.includes(id));
   button.textContent = state.choices.length ? 'Обновить голос' : 'Отправить голос';
-  button.disabled = busy || !chosen.length || unchanged;
+  button.disabled = busy || (!!state.user && (!chosen.length || unchanged));
 }
 
 function route() {
@@ -167,7 +201,7 @@ function panelMarkup(data, expanded) {
       + '<strong class="votes" aria-label="Голосов: ' + count + '">' + count + '</strong></summary>'
       + (people ? '<ul class="voters">' + people + '</ul>' : '<p class="empty">Голосов пока нет.</p>') + '</details>';
   }).join('');
-  return toolbar + '<div class="results">' + results + '</div>';
+  return suggestionInbox(data) + toolbar + '<div class="results">' + results + '</div>';
 }
 
 async function drawAdmin() {
@@ -189,8 +223,10 @@ async function drawAdmin() {
   }
 }
 
-async function submitVote() {
-  if (state?.phase !== 'open' || !state.user || !chosen.length || busy) return;
+async function submitVote(form) {
+  if (state?.phase !== 'open' || busy) return;
+  if (!state.user) return showVotingLogin(form);
+  if (!chosen.length) return;
   busy = true;
   drawCount();
   const fieldset = byId('selection').querySelector('fieldset');
@@ -217,32 +253,34 @@ function drawFinal() {
     : phase === 'open' ? 'Выбери кандидата в каждой номинации и отправь бюллетень.'
     : state.phase === 'complete' ? 'Собираем кандидатов для финала.' : 'Финал откроется после отбора номинаций.';
   if (phase === 'draft') {
+    const categories = nominations.length ? nominations : state.main;
     form.innerHTML = '<div class="panel"><h2>Номинации финала</h2>'
-      + (nominations.length ? '<ul class="finalists">' + nominations.map(({ name }) => '<li>' + escapeText(name) + '</li>').join('') + '</ul>'
-        : '<p class="muted">Три основные номинации и шесть лидеров первого этапа.</p>') + '</div>';
+      + (!nominations.length ? '<p class="muted">К основным номинациям добавятся шесть лидеров первого этапа.</p>' : '')
+      + '<ul class="finalists">' + categories.map((item) => '<li>' + nominationCopy(item) + '</li>').join('') + '</ul></div>';
     return;
   }
   if (phase === 'closed') {
     form.innerHTML = nominations.map((item) => '<section class="panel final-category"><h2>' + escapeText(item.name) + '</h2>'
+      + nominationDescription(item.id)
       + (item.result.places.length ? '<ol class="places">' + item.result.places.map(({ name, place }) =>
         '<li><strong>' + place + '-е место</strong><span>' + escapeText(name) + '</span></li>').join('') + '</ol>' : '<p class="muted">Голосов не было.</p>')
       + (item.result.draw ? '<p class="muted">При равном числе голосов места определены по жребию.</p>' : '') + '</section>').join('');
     return;
   }
-  const enabled = !!state.user;
   form.innerHTML = nominations.map(({ id, name, limit, candidates }) => {
     const picked = finalChoices[id] ?? [];
     const radio = limit === 2 ? 'checkbox' : 'radio';
-    return '<fieldset class="panel final-category" data-id="' + escapeText(id) + '"' + (enabled && !busy ? '' : ' disabled') + '>'
+    return '<fieldset class="panel final-category" data-id="' + escapeText(id) + '"' + (busy ? ' disabled' : '') + '>'
       + '<legend>' + escapeText(name) + '</legend>'
+      + nominationDescription(id)
       + (limit === 2 ? '<p class="muted">Можно выбрать одного или двух кандидатов. Два лидера разделят первое место.</p>' : '')
       + '<div class="candidate-options">' + candidates.map((candidate, at) => '<label class="option"><input type="' + radio + '" name="candidate-'
         + escapeText(id) + '" value="' + at + '"' + (picked.includes(at) ? ' checked' : '') + '><span>' + escapeText(candidate) + '</span></label>').join('')
       + '</div></fieldset>';
-  }).join('') + (enabled ? '<div class="panel selection-footer final-footer"><div><p id="final-count" aria-live="polite"></p>'
-    + '<p class="muted">Организатор увидит твой профиль GitHub и выбор.</p></div><button id="submit-final" class="button primary" type="submit">Отправить бюллетень</button></div>'
-    : '<div class="panel selection-footer"><p class="muted">Для участия войди через GitHub.</p>' + login + '</div>');
-  if (enabled) drawFinalCount();
+  }).join('') + '<div class="panel selection-footer final-footer"><div><p id="final-count" aria-live="polite"></p>'
+    + (state.user ? '<p class="muted">Организатор увидит твой профиль GitHub и выбор.</p>' : votingLogin)
+    + '</div><button id="submit-final" class="button primary" type="submit">Отправить бюллетень</button></div>';
+  drawFinalCount();
 }
 
 function drawFinalCount() {
@@ -259,11 +297,11 @@ function drawFinalCount() {
   count.textContent = unchanged ? 'Бюллетень принят' : 'Заполнено ' + filled + ' из ' + nominations.length;
   const submit = byId('submit-final');
   submit.textContent = recorded && !unchanged ? 'Обновить бюллетень' : 'Отправить бюллетень';
-  submit.disabled = busy || unchanged || filled !== nominations.length;
+  submit.disabled = busy || (!!state.user && (unchanged || filled !== nominations.length));
 }
 
 function changeCandidate(input) {
-  if (busy || state?.final.phase !== 'open' || !state.user) return;
+  if (busy || state?.final.phase !== 'open') return;
   const group = input.closest('.final-category');
   const id = group.dataset.id;
   const category = state.final.nominations.find((item) => item.id === id);
@@ -277,9 +315,11 @@ function changeCandidate(input) {
   drawFinalCount();
 }
 
-async function submitFinal() {
+async function submitFinal(form) {
   const round = state?.final;
-  if (busy || round?.phase !== 'open' || !state.user || round.nominations.some(({ id }) => !finalChoices[id]?.length)) return;
+  if (busy || round?.phase !== 'open') return;
+  if (!state.user) return showVotingLogin(form);
+  if (round.nominations.some(({ id }) => !finalChoices[id]?.length)) return;
   busy = true;
   drawFinal();
   try {
@@ -293,14 +333,22 @@ async function submitFinal() {
   }
 }
 
+function suggestionInbox(data) {
+  const { suggestions } = data;
+  const categories = [...(state?.main ?? []), ...data.nominations, ...data.final.nominations];
+  const byName = new Map(categories.map(({ id, name }) => [id, name]));
+  const items = suggestions.map(({ title, nomination, kind }) => '<li><strong>' + escapeText(title) + '</strong><span>'
+    + escapeText(kind === 'nomination' ? 'Новая номинация' : 'Кандидат · ' + (byName.get(nomination) ?? 'Номинация')) + '</span></li>').join('');
+  return '<section class="inbox" aria-labelledby="inbox-title"><div class="inbox-header"><h2 id="inbox-title">Предложения участников</h2>'
+    + '<span class="phase" aria-label="Предложений: ' + suggestions.length + '">' + suggestions.length + '</span>'
+    + '<button class="button secondary" type="button" data-action="refresh">Обновить</button></div>'
+    + (items ? '<ul class="inbox-list">' + items + '</ul>' : '<p class="muted">Предложений пока нет.</p>') + '</section>';
+}
+
 function adminFinalMarkup(data, expanded) {
-  if (data.phase !== 'complete') return '<p class="muted">Кандидатов можно добавить после отбора номинаций.</p>';
-  const { final, suggestions } = data;
-  const byName = new Map([...data.nominations, ...final.nominations].map(({ id, name }) => [id, name]));
-  const inbox = suggestions.length ? '<details class="result inbox"><summary>Предложения (' + suggestions.length + ')</summary><ul class="voters">'
-    + suggestions.map(({ title, nomination, kind }) => '<li><strong>' + escapeText(title) + '</strong><span>'
-      + escapeText(kind === 'nomination' ? 'Новая номинация' : 'Кандидат · ' + (byName.get(nomination) ?? 'Дополнительная номинация')) + '</span></li>').join('')
-    + '</ul></details>' : '';
+  const inbox = suggestionInbox(data);
+  if (data.phase !== 'complete') return inbox + '<p class="muted">Кандидатов можно добавить после отбора номинаций.</p>';
+  const { final } = data;
   if (final.phase === 'draft') {
     return inbox + '<form id="candidate-editor" class="candidate-editor"><p class="muted">Впиши по одному имени на строку. Список закрепится при открытии финала.</p>'
       + final.nominations.map(({ id, name, candidates }) => '<label>' + escapeText(name) + '<textarea name="'
@@ -337,37 +385,78 @@ async function saveCandidates(form, submitter) {
 
 function showSuggestion() {
   const content = byId('suggest-content');
-  if (!state?.user) content.innerHTML = '<p class="muted">Войди через GitHub, чтобы отправить предложение.</p>' + login;
+  let firstField;
+  if (!state?.user) {
+    content.innerHTML = '<div class="suggest-gate"><p>Войди через GitHub, чтобы предложить кандидата или номинацию.</p>' + login + '</div>';
+  }
   else {
     const options = state.phase === 'complete' ? state.final.nominations : [...state.main, ...state.pool];
-    content.innerHTML = '<form id="suggest-form" class="candidate-editor"><label>Что предлагаешь?<select name="kind">'
-      + '<option value="candidate">Кандидата</option><option value="nomination">Номинацию</option></select></label>'
-      + '<label id="suggest-category">В какую номинацию?<select name="nomination">'
+    content.innerHTML = '<form id="suggest-form" class="suggest-form"><fieldset class="suggest-kind"><legend>Что предложить</legend>'
+      + '<label><input type="radio" name="kind" value="candidate"' + (options.length ? ' checked' : ' disabled') + '><span>Кандидата</span></label>'
+      + '<label><input type="radio" name="kind" value="nomination"' + (options.length ? '' : ' checked') + '><span>Номинацию</span></label></fieldset>'
+      + '<label id="suggest-category" class="suggest-field">В какую номинацию<select name="nomination" required>'
+      + '<option value="" disabled selected>Выбери номинацию</option>'
       + options.map(({ id, name }) => '<option value="' + escapeText(id) + '">' + escapeText(name) + '</option>').join('')
-      + '</select></label><label>Имя или название<input name="title" maxlength="160" required></label>'
-      + '<button class="button primary">Отправить</button></form>';
+      + '</select></label><label class="suggest-field"><span id="suggest-title-label">Имя или ник кандидата</span>'
+      + '<input name="title" maxlength="160" required></label>'
+      + '<p class="suggest-message" role="status" hidden></p>'
+      + '<div class="suggest-footer"><p class="muted">Предложение увидит организатор.</p>'
+      + '<button class="button primary" type="submit">Отправить</button></div></form>';
+    const form = byId('suggest-form');
+    updateSuggestionFields(form);
+    firstField = form.querySelector('[name="kind"]:checked');
   }
   byId('suggest-dialog').showModal();
+  (firstField ?? content.querySelector('[data-action="login"]')).focus();
+}
+
+function updateSuggestionFields(form) {
+  const candidate = form.elements.kind.value === 'candidate';
+  const category = form.elements.nomination;
+  category.required = candidate;
+  category.disabled = !candidate;
+  byId('suggest-category').hidden = !candidate;
+  byId('suggest-title-label').textContent = candidate ? 'Имя или ник кандидата' : 'Название номинации';
+  form.elements.title.placeholder = candidate ? 'Например, @nickname' : 'Например, Стрим года';
+  form.querySelector('.suggest-message').hidden = true;
 }
 
 async function submitSuggestion(form) {
-  const button = form.querySelector('button');
+  const button = form.querySelector('[type="submit"]');
+  if (button.disabled) return;
+  const entry = Object.fromEntries(new FormData(form));
+  const message = form.querySelector('.suggest-message');
+  entry.title = entry.title.trim();
+  if (!entry.title) {
+    message.textContent = 'Впиши имя кандидата или название номинации.';
+    message.hidden = false;
+    form.elements.title.focus();
+    return;
+  }
   button.disabled = true;
+  button.textContent = 'Отправляем…';
+  message.hidden = true;
   try {
-    const result = await api('/api/suggest', Object.fromEntries(new FormData(form)));
-    byId('suggest-dialog').close();
-    flash(result.alreadySent ? 'Такое предложение уже отправлено.' : 'Предложение отправлено.');
+    const result = await api('/api/suggest', entry);
+    if (!form.isConnected) return;
+    const content = byId('suggest-content');
+    content.innerHTML = '<div class="suggest-gate"><p role="status">' + (result.alreadySent
+      ? 'Такое предложение уже есть у организатора.' : 'Предложение отправлено организатору.')
+      + '</p><form method="dialog"><button class="button primary">Готово</button></form></div>';
+    content.querySelector('button').focus();
   } catch (error) {
-    flash(error.message);
+    message.textContent = error.message;
+    message.hidden = false;
   } finally {
     button.disabled = false;
+    button.textContent = 'Отправить';
   }
 }
 
 document.addEventListener('change', (event) => {
   const input = event.target;
   if (input.name?.startsWith('candidate-')) return changeCandidate(input);
-  if (input.matches('#suggest-form [name="kind"]')) byId('suggest-category').hidden = input.value === 'nomination';
+  if (input.matches('#suggest-form [name="kind"]')) return updateSuggestionFields(input.form);
   if (input.name !== 'nomination' || !input.matches('input[type="checkbox"]') || !state) return;
   if (input.checked && chosen.length >= state.limit) {
     input.checked = false;

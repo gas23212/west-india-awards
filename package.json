@@ -1,0 +1,11 @@
+{
+  "name": "west-india-awards",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "build": "node scripts/build-pages.mjs",
+    "demo": "node scripts/build-pages.mjs --demo",
+    "test": "node --test"
+  },
+  "engines": { "node": ">=22.13" }
+}

@@ -1,0 +1,2 @@
+ALTER TABLE settings ADD COLUMN final_seed TEXT NOT NULL DEFAULT '';
+ALTER TABLE ballots ADD COLUMN voter_label TEXT NOT NULL DEFAULT '';

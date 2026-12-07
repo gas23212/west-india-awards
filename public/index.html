@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f7ff">
+  <meta name="description" content="West India Awards. Два этапа голосования сообщества Вест-Индии.">
+  <title>West India Awards</title>
+  <link rel="icon" href="assets/mark.png" type="image/png">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="config.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#nominations">К номинациям</a>
+  <header class="header">
+    <div class="wrap topbar">
+      <a class="brand" href="#"><img src="assets/mark.png" width="32" height="32" alt="">West India Awards</a>
+      <nav class="round-nav" aria-label="Этапы"><a id="selection-link" href="#nominations">1. Номинации</a><a id="final-link" href="#final">2. Кандидаты</a></nav>
+      <nav class="actions" id="account" aria-label="Аккаунт"></nav>
+    </div>
+  </header>
+  <main class="wrap">
+    <section id="public-view" aria-labelledby="award-title">
+      <div class="hero">
+        <div class="hero-copy">
+          <p>Премия сообщества · 2026</p>
+          <h1 id="award-title">WEST INDIA <span>AWARDS</span></h1>
+          <p class="lead">Выбираем дополнительные номинации</p>
+          <a class="button primary" href="#nominations">К голосованию</a>
+        </div>
+        <div class="hero-picture">
+          <img src="assets/mascot.webp" width="689" height="790" alt="Ретромонитор с красной пиксельной улыбкой">
+        </div>
+      </div>
+      <section id="nominations" class="ballot" aria-labelledby="nominations-title">
+        <div class="section-header">
+          <div><h2 id="nominations-title">Отбор номинаций</h2><p class="muted">Отметь до шести из 12. Шесть лидеров пройдут в основной этап.</p></div>
+          <span class="phase" id="phase" role="status">Загружаем</span>
+        </div>
+        <form id="selection" class="selection"></form>
+      </section>
+    </section>
+    <section id="final-view" aria-labelledby="final-title" hidden>
+      <header class="panel final-hero">
+        <div><p class="muted">Второй этап West India Awards</p><h1 id="final-title">Голосование за кандидатов</h1><p id="final-status" class="muted"></p></div>
+        <img src="assets/bug.webp" width="514" height="760" alt="Статуэтка «Баг» — красный жук в прозрачном кубе">
+      </header>
+      <form id="final-ballot" class="final-ballot"></form>
+    </section>
+    <section id="maintenance-view" class="panel maintenance" aria-labelledby="maintenance-title" hidden>
+      <img src="assets/mascot.webp" width="689" height="790" alt="">
+      <div>
+        <h1 id="maintenance-title">Сайт обновляется</h1>
+        <p>Отбор номинаций завершён. Сейчас собираем кандидатов для следующего этапа.</p>
+      </div>
+    </section>
+    <section id="admin-view" class="panel admin" aria-labelledby="admin-title" hidden>
+      <header class="section-header">
+        <div><h1 id="admin-title">Админка</h1><p class="muted" id="admin-subtitle">Голосование за номинации</p></div>
+        <a class="button secondary" href="#">К сайту</a>
+      </header>
+      <nav class="admin-tabs" aria-label="Настройки этапов">
+        <a class="button secondary" id="admin-selection-link" href="#admin">Отбор номинаций</a>
+        <a class="button secondary" id="admin-final-link" href="#admin-final">Кандидаты и финал</a>
+      </nav>
+      <div id="admin-content"></div>
+    </section>
+    <p id="feedback" class="feedback" role="status" hidden></p>
+  </main>
+  <dialog id="suggest-dialog" aria-labelledby="suggest-title">
+    <div class="section-header"><h2 id="suggest-title">Предложить</h2><form method="dialog"><button class="button secondary">Закрыть</button></form></div>
+    <div id="suggest-content"></div>
+  </dialog>
+  <noscript><p class="wrap">Чтобы проголосовать, включи JavaScript.</p></noscript>
+</body>
+</html>

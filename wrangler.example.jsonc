@@ -1,0 +1,20 @@
+{
+  "name": "west-india-awards",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-06-01",
+  "workers_dev": true,
+  "vars": {
+    "FRONTEND_URL": "https://YOUR-ACCOUNT.github.io/YOUR-REPOSITORY/",
+    "PUBLIC_ORIGIN": "https://west-india-awards.YOUR-SUBDOMAIN.workers.dev",
+    "GITHUB_CLIENT_ID": "YOUR-GITHUB-OAUTH-CLIENT-ID",
+    "GITHUB_ADMIN_IDS": "YOUR-NUMERIC-GITHUB-USER-ID"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "west-india-awards",
+      "database_id": "REPLACE-WITH-D1-DATABASE-ID",
+      "migrations_dir": "migrations"
+    }
+  ]
+}

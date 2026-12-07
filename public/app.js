@@ -2,6 +2,7 @@ const byId = (id) => document.getElementById(id);
 const escapeText = (value) => String(value).replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
 const apiOrigin = window.WEST_INDIA_API_ORIGIN ?? '';
 const demo = typeof window.westIndiaDemo === 'function';
+const votingAvailable = demo || !!apiOrigin;
 const authKey = 'west-india:github-session';
 const flowKey = 'west-india:login-flow';
 let state;
@@ -75,6 +76,7 @@ async function restoreLogin() {
 const login = '<button type="button" class="button secondary" data-action="login">Войти через GitHub</button>';
 
 function drawAccount() {
+  if (!votingAvailable) return;
   const suggest = '<button type="button" class="button secondary" data-action="suggest">Предложить</button>';
   byId('account').innerHTML = suggest + (demo
     ? '<span class="phase">Демо</span><a class="button secondary" href="#admin">Демо-админка</a>'
@@ -115,7 +117,7 @@ function drawCount() {
 
 function route() {
   const hash = location.hash;
-  const admin = hash === '#admin' || hash === '#admin-final';
+  const admin = votingAvailable && (hash === '#admin' || hash === '#admin-final');
   const publicFinal = hash === '#final' || (!hash && ['open', 'closed'].includes(state?.final.phase));
   const maintenance = !admin && !!state?.maintenance;
   byId('admin-view').hidden = !admin;
@@ -421,6 +423,23 @@ window.addEventListener('hashchange', route);
 
 async function start() {
   drawAccount();
+  if (!votingAvailable) {
+    byId('phase').textContent = 'Скоро начнётся';
+    try {
+      const response = await fetch('nominations.json');
+      if (!response.ok) throw new Error('Список номинаций недоступен.');
+      const nominations = await response.json();
+      state = {
+        phase: 'draft',
+        pool: nominations.filter((item) => !item.main),
+        final: { phase: 'draft', nominations: nominations.filter((item) => item.main) },
+      };
+      route();
+    } catch {
+      byId('selection').textContent = 'Список номинаций временно недоступен.';
+    }
+    return;
+  }
   try {
     if (!demo) await restoreLogin();
   } catch (error) {

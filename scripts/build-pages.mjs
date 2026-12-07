@@ -1,5 +1,6 @@
 import { cp, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { Script } from 'node:vm';
+import nominations from '../public/nominations.json' with { type: 'json' };
 
 const root = new URL('../', import.meta.url);
 const read = (file, encoding = 'utf8') => readFile(new URL(file, root), encoding);
@@ -12,7 +13,9 @@ if (process.argv[2] === '--demo') {
     read('public/style.css'), read('public/app.js'), read('public/demo.js'), read('worker/catalog.js'),
     read('public/assets/mark.png', 'base64'), read('public/assets/mascot.webp', 'base64'), read('public/assets/bug.webp', 'base64'),
   ]);
-  const script = '(function () {\n' + catalog.replace(/^export /gm, '') + '\n' + offline + '\n})();\n' + app;
+  const catalogFunctions = catalog.replace(/^(import |export \{)[^\n]*\n/gm, '').replace(/^export /gm, '');
+  const script = '(function () {\nconst nominations = ' + JSON.stringify(nominations) + ';\n'
+    + catalogFunctions + '\n' + offline + '\n})();\n' + app;
   new Script(script);
   const page = html
     .replaceAll('assets/mark.png', 'data:image/png;base64,' + mark)
@@ -41,6 +44,7 @@ if (process.argv[2] === '--demo') {
     writeFile(new URL('.nojekyll', pages), ''),
     cp(new URL('public/assets/', root), new URL('assets/', pages), { recursive: true }),
     cp(new URL('public/app.js', root), new URL('app.js', pages)),
+    cp(new URL('public/nominations.json', root), new URL('nominations.json', pages)),
     cp(new URL('public/style.css', root), new URL('style.css', pages)),
   ]);
 }

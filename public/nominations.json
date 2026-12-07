@@ -1,0 +1,17 @@
+[
+  { "id": "admin", "name": "Админ года", "limit": 1, "main": true },
+  { "id": "vibe", "name": "Вайбкодер года", "limit": 1, "main": true },
+  { "id": "art", "name": "Художник и меможабер года", "limit": 2, "main": true },
+  { "id": "phrase", "name": "Фраза года", "limit": 1 },
+  { "id": "comeback", "name": "Камбэк года", "limit": 1 },
+  { "id": "discovery", "name": "Открытие года", "limit": 1 },
+  { "id": "duo", "name": "Дуэт года", "limit": 1 },
+  { "id": "project", "name": "Проект года", "limit": 1 },
+  { "id": "legend", "name": "Легенда чата", "limit": 1 },
+  { "id": "youtube", "name": "Ютубер года", "limit": 1 },
+  { "id": "trd", "name": "ТРДшник года", "limit": 1 },
+  { "id": "nahryuk", "name": "Нахрюкер года", "limit": 1 },
+  { "id": "chorh", "name": "Чорх года", "limit": 1 },
+  { "id": "event", "name": "Событие года", "limit": 1 },
+  { "id": "nickname", "name": "Ник года", "limit": 1 }
+]

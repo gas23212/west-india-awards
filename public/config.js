@@ -1,0 +1,1 @@
+window.WEST_INDIA_API_ORIGIN = '';

@@ -1,0 +1,52 @@
+name: Deploy voting API
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: west-india-deployment
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+      AWARDS_OAUTH_CLIENT_ID: ${{ vars.AWARDS_OAUTH_CLIENT_ID }}
+      AWARDS_ADMIN_IDS: ${{ vars.AWARDS_ADMIN_IDS || github.repository_owner_id }}
+      AWARDS_API_ORIGIN: ${{ vars.AWARDS_API_ORIGIN }}
+      AWARDS_SITE_URL: ${{ vars.AWARDS_SITE_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Check required OAuth secret
+        env:
+          AWARDS_OAUTH_CLIENT_SECRET: ${{ secrets.AWARDS_OAUTH_CLIENT_SECRET }}
+        run: |
+          if [ -z "$AWARDS_OAUTH_CLIENT_SECRET" ]; then
+            echo "::error::Add AWARDS_OAUTH_CLIENT_SECRET to the repository's Actions secrets."
+            exit 1
+          fi
+      - run: npm test
+      - name: Prepare Worker and D1 binding
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: node scripts/prepare-worker.mjs
+      - name: Migrate database
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: npx --yes wrangler@4 d1 migrations apply west-india-awards --remote
+      - name: Deploy Worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: npx --yes wrangler@4 deploy
+      - name: Configure GitHub login
+        env:
+          AWARDS_OAUTH_CLIENT_SECRET: ${{ secrets.AWARDS_OAUTH_CLIENT_SECRET }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: printf '%s' "$AWARDS_OAUTH_CLIENT_SECRET" | npx --yes wrangler@4 secret put GITHUB_CLIENT_SECRET

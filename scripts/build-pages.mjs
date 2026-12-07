@@ -22,8 +22,7 @@ if (process.argv[2] === '--demo') {
     .replaceAll('assets/mascot.webp', 'data:image/webp;base64,' + mascot)
     .replaceAll('assets/bug.webp', 'data:image/webp;base64,' + bug)
     .replace('<link rel="stylesheet" href="style.css">', () => '<style>\n' + css + '\n</style>')
-    .replace('  <script defer src="config.js"></script>\n', '')
-    .replace('  <script defer src="app.js"></script>\n', '')
+    .replace(/^  <script defer src="(?:config|app)\.js(?:\?[^"]*)?"><\/script>\n/gm, '')
     .replace('</body>', () => '<script>\n' + script + '\n</script>\n</body>');
   await writeFile(new URL('west-india-awards-demo.html', output), page);
 } else {

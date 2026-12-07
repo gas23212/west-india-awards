@@ -18,7 +18,7 @@ const nominationDescriptions = new Map(Object.entries({
   youtube: 'За автора роликов, к которым возвращались и которые кидали друзьям.',
   trd: 'Тот, кто активнее всех распространял ТРД в этом году.',
   nahryuk: 'За нахрюк, который в чате вспоминали ещё долго.',
-  chorh: 'За тот самый момент, когда весь чат сразу понял, кто тут Чорх года.',
+  chorh: 'За участника, который чаще всех удивлял чат своими выходками.',
   event: 'За день или историю, которую в чате до сих пор начинают со слов «а помните?».',
   nickname: 'За ник, который запомнился с первого раза и стал отдельным приколом.',
 }));
@@ -60,6 +60,11 @@ async function api(path, payload) {
   });
   const result = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(result.error ?? 'Не удалось связаться с сервером голосования.');
+  // The deployed voting server may still return the old label for this ID.
+  for (const nominations of [result.pool, result.nominations, result.final?.nominations]) {
+    const nomination = nominations?.find(({ id }) => id === 'chorh');
+    if (nomination) nomination.name = 'Фрик года';
+  }
   return result;
 }
 
